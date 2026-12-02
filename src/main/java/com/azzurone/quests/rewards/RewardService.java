@@ -24,9 +24,9 @@ public final class RewardService {
     }
     private void grantSpecs(ServerPlayer player, JsonArray specs) {
         for(JsonElement element:specs){JsonObject o=element.getAsJsonObject();String kind=o.get("kind").getAsString(),value=o.get("value").getAsString();int amount=o.get("amount").getAsInt();
-            switch(kind){case "item"->{var item=BuiltInRegistries.ITEM.get(Identifier.parse(value));if(item==null)continue;int left=amount;while(left>0){int n=Math.min(left,item.getDefaultMaxStackSize());ItemStack stack=new ItemStack(item,n);if(!player.getInventory().add(stack))player.drop(stack,false);left-=n;}}
+            switch(kind){case "item"->{var holder=BuiltInRegistries.ITEM.get(Identifier.parse(value)).orElse(null);if(holder==null)continue;int left=amount;int maxStack=new ItemStack(holder).getMaxStackSize();while(left>0){int n=Math.min(left,maxStack);ItemStack stack=new ItemStack(holder,n);player.giveOrDropStack(stack);left-=n;}}
                 case "xp"->player.giveExperiencePoints(amount);
-                case "command"->{String command=value.replace("{player}",player.getGameProfile().getName());player.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(),command);}
+                case "command"->{String command=value.replace("{player}",player.getName().getString());player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(),command);}
                 default->{}}
         }
     }
