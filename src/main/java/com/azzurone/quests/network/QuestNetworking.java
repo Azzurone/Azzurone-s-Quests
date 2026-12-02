@@ -8,15 +8,24 @@ import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import java.util.List;
 
 public final class QuestNetworking {
+    private static final Set<UUID> VIEWERS = ConcurrentHashMap.newKeySet();
+    private static int tickCounter;
     private QuestNetworking() { }
 
     public static void initialize() {
         PayloadTypeRegistry.clientboundPlay().register(QuestSyncPayload.TYPE, QuestSyncPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(QuestActionPayload.TYPE, QuestActionPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(QuestClosePayload.TYPE, QuestClosePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(QuestClosePayload.TYPE, (payload, context) ->
+                VIEWERS.remove(context.player().getUUID()));
         ServerPlayNetworking.registerGlobalReceiver(QuestActionPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
             if (AzzuronesQuests.MANAGER == null) return;
@@ -36,7 +45,21 @@ public final class QuestNetworking {
         });
     }
 
-    public static void open(ServerPlayer player) { sendSnapshot(player); }
+    public static void open(ServerPlayer player) {
+        VIEWERS.add(player.getUUID());
+        sendSnapshot(player);
+    }
+
+    /** Refresh only clients that currently have the journal open. */
+    public static void tick(MinecraftServer server) {
+        if (++tickCounter < 20) return;
+        tickCounter = 0;
+        VIEWERS.removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        for (UUID id : VIEWERS) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player != null) sendSnapshot(player);
+        }
+    }
 
     public static void sendSnapshot(ServerPlayer player) {
         if (AzzuronesQuests.MANAGER == null) return;
