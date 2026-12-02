@@ -74,13 +74,15 @@ public final class QuestJournalScreen extends Screen {
                 int actionY = this.height - 48;
                 switch (tab) {
                     case "available" -> {
-                        addActionButton("Accept", "accept", string(selected, "id"), actionX, actionY, actionWidth);
-                        addActionButton("Reject", "reject", string(selected, "id"), actionX + actionWidth + 6, actionY, 76);
+                        int half = Math.max(60, Math.min(142, (total - leftWidth - 40) / 2));
+                        addActionButton("Accept", "accept", string(selected, "id"), actionX, actionY, half);
+                        addActionButton("Reject", "reject", string(selected, "id"), actionX + half + 6, actionY, half);
                     }
                     case "active" -> {
                         addActionButton("Abandon", "abandon", string(selected, "id"), actionX, actionY, 92);
                         if (bool(selected, "building") && !bool(selected, "submitted"))
-                            addActionButton("Submit build", "submit", string(selected, "id"), actionX + 98, actionY, actionWidth);
+                            addActionButton("Submit build", "submit", string(selected, "id"), actionX + 98, actionY,
+                                    Math.max(64, Math.min(142, total - leftWidth - 124)));
                     }
                     case "completed" -> {
                         if (!bool(selected, "rewardClaimed"))
