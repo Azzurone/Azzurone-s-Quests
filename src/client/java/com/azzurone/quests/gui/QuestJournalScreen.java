@@ -1,6 +1,7 @@
 package com.azzurone.quests.gui;
 
 import com.azzurone.quests.network.QuestActionPayload;
+import com.azzurone.quests.network.QuestClosePayload;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -17,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class QuestJournalScreen extends Screen {
-    private final JsonObject data;
+    private JsonObject data;
     private final String tab;
     private final String selectedId;
 
@@ -95,6 +96,12 @@ public final class QuestJournalScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose())
                 .bounds(this.width - 76, this.height - 26, 68, 20).build());
+    }
+
+    public void updateData(String json) {
+        try { this.data = JsonParser.parseString(json).getAsJsonObject(); }
+        catch (Exception ignored) { return; }
+        rebuildWidgets();
     }
 
     private void addActionButton(String label, String action, String id, int x, int y, int width) {
@@ -241,6 +248,10 @@ public final class QuestJournalScreen extends Screen {
     private static String cap(String value) {
         return value.isEmpty() ? value : value.substring(0, 1).toUpperCase() + value.substring(1);
     }
-    @Override public void onClose() { this.minecraft.gui.setScreen(null); }
+    @Override public void onClose() {
+        if (this.minecraft.getConnection() != null && ClientPlayNetworking.canSend(QuestClosePayload.TYPE))
+            ClientPlayNetworking.send(new QuestClosePayload());
+        this.minecraft.gui.setScreen(null);
+    }
     @Override public boolean isPauseScreen() { return false; }
 }
