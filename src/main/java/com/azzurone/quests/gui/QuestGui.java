@@ -75,7 +75,7 @@ public final class QuestGui {
             long remaining = quest.remainingMillis(System.currentTimeMillis());
             put(menu, 19, Items.CLOCK, "Time remaining: " + (remaining / 3_600_000L) + "h " + ((remaining / 60_000L) % 60) + "m", () -> { });
             put(menu, 21, Items.CHEST, "Reward: " + quest.rewardJson, () -> { });
-            put(menu, 11, Items.RED_DYE, "Abandon quest", () -> {
+            put(menu, 11, Items.REDSTONE, "Abandon quest", () -> {
                 AzzuronesQuests.MANAGER.abandon(player, id); openList(player, "active");
             });
             if (quest.isBuilding()) put(menu, 15, Items.PAPER, quest.submitted ? "Awaiting admin review" : "Submit for approval", () -> {
@@ -90,12 +90,12 @@ public final class QuestGui {
                 openList(player, "completed");
             });
         } else {
-            put(menu, 11, Items.LIME_DYE, "Accept quest", () -> {
+            put(menu, 11, Items.EMERALD, "Accept quest", () -> {
                 boolean ok = AzzuronesQuests.MANAGER.accept(player, id);
                 player.sendSystemMessage(Component.literal(ok ? "Quest accepted." : "Could not accept this quest."));
                 openList(player, "available");
             });
-            put(menu, 15, Items.RED_CONCRETE, "Reject quest", () -> {
+            put(menu, 15, Items.REDSTONE, "Reject quest", () -> {
                 AzzuronesQuests.MANAGER.reject(player, id); openList(player, "available");
             });
         }
@@ -111,7 +111,7 @@ public final class QuestGui {
         put(menu, 13, Items.CLOCK, quest.title + " — " + (data.dailyCompleted ? "Completed" : data.dailyAccepted ? quest.progress + "/" + quest.required : "Available"), () -> { });
         put(menu, 17, Items.EXPERIENCE_BOTTLE, "Completed daily quests: " + data.dailyLevel, () -> { });
         if (!data.dailyAccepted && !data.dailyCompleted) {
-            put(menu, 11, Items.LIME_CONCRETE, "Accept daily challenge", () -> {
+            put(menu, 11, Items.EMERALD, "Accept daily challenge", () -> {
                 boolean ok = AzzuronesQuests.MANAGER.acceptDaily(player);
                 player.sendSystemMessage(Component.literal(ok ? "Daily challenge accepted." : "Could not accept the daily challenge."));
                 openDaily(player);
