@@ -35,7 +35,7 @@ public final class AzzuronesQuests implements ModInitializer {
             } catch (Exception e) { throw new IllegalStateException("Could not load Azzurone's Quests", e); }
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> { if (MANAGER != null) MANAGER.save(); });
-        ServerTickEvents.END_SERVER_TICK.register(server -> { if (MANAGER != null) MANAGER.tick(); });
+        ServerTickEvents.END_SERVER_TICK.register(server -> { if (MANAGER != null) MANAGER.tick(); QuestNetworking.tick(server); });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 QuestCommands.register(dispatcher));
     }
