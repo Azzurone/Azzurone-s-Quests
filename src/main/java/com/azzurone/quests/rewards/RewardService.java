@@ -24,7 +24,7 @@ public final class RewardService {
     }
     private void grantSpecs(ServerPlayer player, JsonArray specs) {
         for(JsonElement element:specs){JsonObject o=element.getAsJsonObject();String kind=o.get("kind").getAsString(),value=o.get("value").getAsString();int amount=o.get("amount").getAsInt();
-            switch(kind){case "item"->{var holder=BuiltInRegistries.ITEM.get(Identifier.parse(value)).orElse(null);if(holder==null)continue;int left=amount;int maxStack=new ItemStack(holder).getMaxStackSize();while(left>0){int n=Math.min(left,maxStack);ItemStack stack=new ItemStack(holder,n);player.giveOrDropStack(stack);left-=n;}}
+            switch(kind){case "item"->{var holder=BuiltInRegistries.ITEM.get(Identifier.parse(value)).orElse(null);if(holder==null)continue;int left=amount;int maxStack=new ItemStack(holder).getMaxStackSize();while(left>0){int n=Math.min(left,maxStack);ItemStack stack=new ItemStack(holder,n);if (!player.getInventory().add(stack)) { player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Your inventory is full; some quest rewards could not be added.")); }left-=n;}}
                 case "xp"->player.giveExperiencePoints(amount);
                 case "command"->{String command=value.replace("{player}",player.getName().getString());player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(),command);}
                 default->{}}
