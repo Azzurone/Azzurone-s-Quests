@@ -376,7 +376,7 @@ public final class QuestManager {
     }
     private void trackTravel(ServerPlayer player, PlayerQuestData data) {
         long x = player.blockPosition().getX(), y = player.blockPosition().getY(), z = player.blockPosition().getZ();
-        String dimension = player.level().dimension().location().toString();
+        String dimension = player.level().dimension().identifier().toString();
         if (!data.lastDimension.isEmpty() && data.lastDimension.equals(dimension)) {
             long dx = x - data.travelLastX, dy = y - data.travelLastY, dz = z - data.travelLastZ;
             if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) <= 4) data.travelDistance += (long) Math.sqrt(dx*dx + dy*dy + dz*dz);
@@ -387,10 +387,10 @@ public final class QuestManager {
         try {
             Identifier id = Identifier.parse(quest.target);
             return switch (QuestType.valueOf(quest.type)) {
-                case COLLECTION -> player.getStats().getValue(Stats.ITEM_PICKED_UP.get(BuiltInRegistries.ITEM.get(id)));
-                case CRAFTING -> player.getStats().getValue(Stats.ITEM_CRAFTED.get(BuiltInRegistries.ITEM.get(id)));
-                case MINING -> player.getStats().getValue(Stats.BLOCK_MINED.get(BuiltInRegistries.BLOCK.get(id)));
-                case HUNTING -> player.getStats().getValue(Stats.ENTITY_KILLED.get(BuiltInRegistries.ENTITY_TYPE.get(id)));
+                case COLLECTION -> BuiltInRegistries.ITEM.get(id).map(holder -> player.getStats().getValue(Stats.ITEM_PICKED_UP.get(holder.value()))).orElse(0);
+                case CRAFTING -> BuiltInRegistries.ITEM.get(id).map(holder -> player.getStats().getValue(Stats.ITEM_CRAFTED.get(holder.value()))).orElse(0);
+                case MINING -> BuiltInRegistries.BLOCK.get(id).map(holder -> player.getStats().getValue(Stats.BLOCK_MINED.get(holder.value()))).orElse(0);
+                case HUNTING -> BuiltInRegistries.ENTITY_TYPE.get(id).map(holder -> player.getStats().getValue(Stats.ENTITY_KILLED.get(holder.value()))).orElse(0);
                 case TRAVEL -> data(player).travelDistance;
                 case BUILDING -> 0;
             };
