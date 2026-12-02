@@ -10,7 +10,7 @@ A server-first Fabric quest system for Minecraft Java 26.3. Commands, tracking, 
 - Fabric Loader 0.20.1+
 - Fabric API 0.166.0+26.3
 
-Build with `gradle clean build`. The distributable is written to `build/libs/azzurones-quests-1.0.0.jar`. The included GitHub Actions workflow builds with Java 25 and Gradle 9.6 on pushes, pull requests and manual dispatch, then uploads the JAR as a workflow artifact.
+Build with `gradle clean build`. The distributable is written to `build/libs/azzurones-quests-1.0.0.jar`. The included GitHub Actions workflow builds with Java 25 and Gradle 9.9.2 on pushes, pull requests and manual dispatch, then uploads the JAR as a workflow artifact.
 
 ## Install
 
