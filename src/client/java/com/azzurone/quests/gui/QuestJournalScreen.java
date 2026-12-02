@@ -21,6 +21,7 @@ public final class QuestJournalScreen extends Screen {
     private JsonObject data;
     private String tab;
     private String selectedId;
+    private int page;
 
     public QuestJournalScreen(String json) { this(json, "available", ""); }
 
@@ -58,16 +59,26 @@ public final class QuestJournalScreen extends Screen {
             int leftWidth = Math.min(220, Math.max(104, total / 3));
             int listX = left + 8;
             int listY = 76;
-            int visible = Math.min(7, Math.max(1, (this.height - 150) / 24));
-            for (int i = 0; i < Math.min(visible, quests.size()); i++) {
+            int visible = Math.max(1, Math.min(7, (this.height - 190) / 24));
+            int pages = Math.max(1, (quests.size() + visible - 1) / visible);
+            page = Math.max(0, Math.min(page, pages - 1));
+            int start = page * visible;
+            for (int i = start; i < Math.min(start + visible, quests.size()); i++) {
                 JsonObject quest = quests.get(i);
                 String id = string(quest, "id");
                 String title = string(quest, "title");
                 String label = title.length() > 22 ? title.substring(0, 20) + "…" : title;
                 addRenderableWidget(Button.builder(Component.literal(label), b -> openQuest(id))
-                        .bounds(listX, listY + i * 24, leftWidth - 16, 20).build());
+                        .bounds(listX, listY + (i - start) * 24, leftWidth - 16, 20).build());
             }
 
+            if (quests.size() > visible) {
+                int navY = Math.min(this.height - 76, listY + visible * 24 + 4);
+                addRenderableWidget(Button.builder(Component.literal("<"), b -> { page = Math.max(0, page - 1); rebuildWidgets(); })
+                        .bounds(listX, navY, 28, 18).build());
+                addRenderableWidget(Button.builder(Component.literal(">"), b -> { page = Math.min(pages - 1, page + 1); rebuildWidgets(); })
+                        .bounds(listX + 32, navY, 28, 18).build());
+            }
             JsonObject selected = selectedQuest(quests);
             if (selected != null) {
                 int actionX = left + leftWidth + 18;
@@ -112,6 +123,7 @@ public final class QuestJournalScreen extends Screen {
     private void openTab(String next) {
         this.tab = next;
         this.selectedId = "";
+        this.page = 0;
         rebuildWidgets();
     }
 
@@ -142,7 +154,6 @@ public final class QuestJournalScreen extends Screen {
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
         int total = Math.min(640, this.width - 16);
         int x = (this.width - total) / 2;
         graphics.fill(x, 12, x + total, this.height - 8, 0xEE171B24);
@@ -173,28 +184,31 @@ public final class QuestJournalScreen extends Screen {
             if (selected == null) {
                 graphics.text(this.font, "No quests in this chapter.", detailX + 12, 90, 0xFFB9C3CE, false);
             } else {
-                graphics.text(this.font, string(selected, "title"), detailX + 12, 86, 0xFFE7D3A5, true);
-                drawQuestDetails(graphics, selected, detailX + 12, 106, detailWidth - 24);
+                drawWrapped(graphics, string(selected, "title"), detailX + 12, 86, detailWidth - 24, 12, 0xFFE7D3A5);
+                drawQuestDetails(graphics, selected, detailX + 12, 112, detailWidth - 24);
             }
         }
         graphics.fill(x + 8, this.height - 34, x + total - 8, this.height - 33, 0xFF8E7448);
         graphics.text(this.font, "SERVER-SAVED PROGRESS", x + 10, this.height - 24, 0xFF8995A3, false);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     private void drawQuestDetails(GuiGraphicsExtractor g, JsonObject q, int x, int y, int maxWidth) {
         if (q == null || q.size() == 0) return;
         g.text(this.font, string(q, "difficulty") + " • " + string(q, "type"), x, y, 0xFFB8C5D2, false);
-        drawWrapped(g, string(q, "description"), x, y + 18, maxWidth, 10, 0xFFE0E4E8);
+        int safeWidth = Math.max(40, maxWidth);
+        drawWrapped(g, string(q, "description"), x, y + 18, safeWidth, 10, 0xFFE0E4E8);
         int progress = integer(q, "progress");
         int required = Math.max(1, integer(q, "required"));
-        int barY = y + 62;
+        int barY = y + 66;
         if (bool(q, "building")) {
             String status = bool(q, "submitted") ? "Awaiting moderator review" : "Requires a build submission";
             g.text(this.font, status, x, barY, 0xFFC49A52, false);
         } else {
             g.text(this.font, "Progress: " + progress + " / " + required, x, barY, 0xFFB9C3CE, false);
-            g.fill(x, barY + 14, x + Math.max(60, maxWidth), barY + 20, 0xFF11151B);
-            int fill = (int) (Math.max(0, Math.min(1.0, (double) progress / required)) * Math.max(60, maxWidth));
+            int barWidth = Math.max(40, safeWidth);
+            g.fill(x, barY + 14, x + barWidth, barY + 20, 0xFF11151B);
+            int fill = (int) (Math.max(0, Math.min(1.0, (double) progress / required)) * barWidth);
             g.fill(x, barY + 14, x + fill, barY + 20, 0xFFC49A52);
         }
         long remaining = Math.max(0, q.has("remaining") ? q.get("remaining").getAsLong() : 0);
