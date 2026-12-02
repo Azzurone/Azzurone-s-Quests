@@ -67,7 +67,7 @@ public final class QuestJournalScreen extends Screen {
                 JsonObject quest = quests.get(i);
                 String id = string(quest, "id");
                 String title = string(quest, "title");
-                String label = title.length() > 22 ? title.substring(0, 20) + "…" : title;
+                String label = fitText(title, Math.max(40, leftWidth - 28));
                 addRenderableWidget(Button.builder(Component.literal(label), b -> openQuest(id))
                         .bounds(listX, listY + (i - start) * 24, leftWidth - 16, 20).build());
             }
@@ -184,7 +184,7 @@ public final class QuestJournalScreen extends Screen {
             if (selected == null) {
                 graphics.text(this.font, "No quests in this chapter.", detailX + 12, 90, 0xFFB9C3CE, false);
             } else {
-                drawWrapped(graphics, string(selected, "title"), detailX + 12, 86, detailWidth - 24, 12, 0xFFE7D3A5);
+                graphics.text(this.font, fitText(string(selected, "title"), detailWidth - 24), detailX + 12, 86, 0xFFE7D3A5, true);
                 drawQuestDetails(graphics, selected, detailX + 12, 112, detailWidth - 24);
             }
         }
@@ -214,18 +214,28 @@ public final class QuestJournalScreen extends Screen {
         long remaining = Math.max(0, q.has("remaining") ? q.get("remaining").getAsLong() : 0);
         g.text(this.font, "Time left: " + (remaining / 3_600_000L) + "h " + ((remaining / 60_000L) % 60) + "m",
                 x, barY + 30, 0xFF9DA8B5, false);
-        String reward = string(q, "reward");
-        if (reward.length() > 46) reward = reward.substring(0, 43) + "...";
+        String reward = fitText(string(q, "reward"), safeWidth - this.font.width("Reward: "));
         g.text(this.font, "Reward: " + reward, x, barY + 44, 0xFFB9C3CE, false);
         if (bool(q, "rewardClaimed"))
             g.text(this.font, "REWARD CLAIMED", x, barY + 58, 0xFF8FC69A, true);
+    }
+
+    private String fitText(String value, int maxWidth) {
+        if (value == null || value.isEmpty() || maxWidth <= 0) return "";
+        if (this.font.width(value) <= maxWidth) return value;
+        String suffix = "…";
+        String result = value;
+        while (!result.isEmpty() && this.font.width(result + suffix) > maxWidth)
+            result = result.substring(0, result.length() - 1);
+        return result.isEmpty() ? "" : result + suffix;
     }
 
     private void drawWrapped(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int lineHeight, int color) {
         if (text == null || text.isBlank()) return;
         StringBuilder line = new StringBuilder();
         int row = 0;
-        for (String word : text.split("\\s+")) {
+        for (String rawWord : text.split("\\s+")) {
+            String word = fitText(rawWord, maxWidth);
             String candidate = line.isEmpty() ? word : line + " " + word;
             if (this.font.width(candidate) > maxWidth && !line.isEmpty()) {
                 g.text(this.font, line.toString(), x, y + row++ * lineHeight, color, false);
