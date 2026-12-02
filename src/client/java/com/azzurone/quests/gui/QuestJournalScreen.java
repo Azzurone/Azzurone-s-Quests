@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 
@@ -135,7 +136,7 @@ public final class QuestJournalScreen extends Screen {
         graphics.fill(x, 12, x + total, this.height - 8, 0xEE171B24);
         graphics.fill(x + 2, 14, x + total - 2, this.height - 10, 0xFF252B35);
         graphics.fill(x + 6, 17, x + total - 6, 19, 0xFFC49A52);
-        graphics.text(this.font, Component.literal("AZZURONE'S QUEST JOURNAL").withStyle(Style.EMPTY.withFont(Identifier.fromNamespaceAndPath("azzurones_quests", "quest"))), x + 10, 25, 0xFFE7D3A5, true);
+        graphics.text(this.font, Component.literal("AZZURONE'S QUEST JOURNAL").withStyle(Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("azzurones_quests", "quest")))), x + 10, 25, 0xFFE7D3A5, true);
         graphics.text(this.font, "A chronicle of deeds, trials and discoveries", x + 10, 33, 0xFF9DA8B5, false);
 
         if (tab.equals("daily")) {
