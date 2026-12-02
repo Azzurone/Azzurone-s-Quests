@@ -1,0 +1,56 @@
+package com.azzurone.quests.commands;
+
+import com.azzurone.quests.AzzuronesQuests;
+import com.azzurone.quests.gui.QuestGui;
+import com.azzurone.quests.quests.*;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import java.util.*;
+
+public final class QuestCommands {
+    private QuestCommands() { }
+    public static void register(CommandDispatcher<CommandSourceStack> d) {
+        var root=Commands.literal("quests");
+        root.executes(c->{menu(c.getSource().getPlayerOrException());return 1;});
+        root.then(Commands.literal("help").executes(c->{help(c.getSource());return 1;}));
+        root.then(Commands.literal("daily").executes(c->{showDaily(c.getSource().getPlayerOrException());return 1;})
+            .then(Commands.literal("accept").executes(c->{ServerPlayer p=c.getSource().getPlayerOrException();boolean ok=AzzuronesQuests.MANAGER.acceptDaily(p);p.sendSystemMessage(Component.literal(ok?"Daily challenge accepted.":"You cannot accept the daily challenge right now."));return ok?1:0;}))
+            .then(Commands.literal("reroll").executes(c->{ServerPlayer p=c.getSource().getPlayerOrException();boolean ok=AzzuronesQuests.MANAGER.rerollDaily(p);p.sendSystemMessage(Component.literal(ok?"Daily challenge rerolled.":"Daily reroll unavailable: it may already be accepted/completed, or you need 5 diamonds."));return ok?1:0;})));
+        root.then(Commands.literal("available").executes(c->{list(c.getSource().getPlayerOrException(),"available");return 1;}));
+        root.then(Commands.literal("active").executes(c->{list(c.getSource().getPlayerOrException(),"active");return 1;}));
+        root.then(Commands.literal("completed").executes(c->{list(c.getSource().getPlayerOrException(),"completed");return 1;}));
+        root.then(idAction("accept",(p,id)->AzzuronesQuests.MANAGER.accept(p,id),"Quest accepted."));
+        root.then(idAction("reject",(p,id)->AzzuronesQuests.MANAGER.reject(p,id),"Available quest rejected."));
+        root.then(Commands.literal("reroll").executes(c->{ServerPlayer p=c.getSource().getPlayerOrException();boolean ok=AzzuronesQuests.MANAGER.reroll(p);p.sendSystemMessage(Component.literal(ok?"One available quest was replaced.":"Reroll unavailable: check your diamond cost, daily limit, cooldown and available quests."));return ok?1:0;}));
+        root.then(idAction("abandon",(p,id)->AzzuronesQuests.MANAGER.abandon(p,id),"Active quest abandoned."));
+        root.then(idAction("claim",(p,id)->AzzuronesQuests.MANAGER.claim(p,id),"Reward claimed."));
+        root.then(Commands.literal("submit").then(Commands.argument("id",StringArgumentType.word()).suggests((c,b)->suggest(c.getSource().getPlayerOrException(),"active",b)).executes(c->{ServerPlayer p=c.getSource().getPlayerOrException();boolean ok=AzzuronesQuests.MANAGER.submit(p,StringArgumentType.getString(c,"id"));p.sendSystemMessage(Component.literal(ok?"Building quest submitted for moderator review.":"Quest is not a ready, unsubmitted building quest."));return ok?1:0;})));
+        root.then(Commands.literal("info").then(Commands.argument("id",StringArgumentType.word()).executes(c->{ServerPlayer p=c.getSource().getPlayerOrException();String id=StringArgumentType.getString(c,"id");QuestInstance q=find(p,id);if(q==null){p.sendSystemMessage(Component.literal("Quest not found."));return 0;}show(p,q);return 1;})));
+        root.then(Commands.literal("admin").requires(s->s.hasPermission(2))
+            .then(Commands.literal("generate").then(Commands.argument("player",StringArgumentType.word()).suggests((c,b)->SharedSuggestionProvider.suggest(c.getSource().getServer().getPlayerList().getPlayers().stream().map(x->x.getGameProfile().getName()),b)).executes(c->{ServerPlayer p=online(c.getSource(),StringArgumentType.getString(c,"player"));if(p==null)return fail(c.getSource(),"That player is not online.");AzzuronesQuests.MANAGER.generateNow(p);c.getSource().sendSuccess(()->Component.literal("Generated/refilled offers for "+p.getGameProfile().getName()),false);return 1;})))
+            .then(Commands.literal("clear").then(Commands.argument("player",StringArgumentType.word()).executes(c->{ServerPlayer p=online(c.getSource(),StringArgumentType.getString(c,"player"));if(p==null)return fail(c.getSource(),"That player is not online.");AzzuronesQuests.MANAGER.clear(p);c.getSource().sendSuccess(()->Component.literal("Cleared quest data for "+p.getGameProfile().getName()),true);return 1;})))
+            .then(Commands.literal("complete").then(Commands.argument("player",StringArgumentType.word()).then(Commands.argument("id",StringArgumentType.word()).executes(c->{ServerPlayer p=online(c.getSource(),StringArgumentType.getString(c,"player"));if(p==null)return fail(c.getSource(),"That player is not online.");boolean ok=AzzuronesQuests.MANAGER.adminComplete(p.getUUID(),StringArgumentType.getString(c,"id"));return feedback(c.getSource(),ok,"Quest approved and moved to completed.","Quest must be a submitted building quest.");}))))
+            .then(Commands.literal("reward").then(Commands.argument("player",StringArgumentType.word()).then(Commands.argument("id",StringArgumentType.word()).executes(c->{ServerPlayer p=online(c.getSource(),StringArgumentType.getString(c,"player"));if(p==null)return fail(c.getSource(),"That player is not online.");boolean ok=AzzuronesQuests.MANAGER.claim(p,StringArgumentType.getString(c,"id"));return feedback(c.getSource(),ok,"Reward granted.","No unclaimed completed quest matched that ID.");}))))
+            .then(Commands.literal("reject").then(Commands.argument("player",StringArgumentType.word()).then(Commands.argument("id",StringArgumentType.word()).executes(c->{ServerPlayer p=online(c.getSource(),StringArgumentType.getString(c,"player"));if(p==null)return fail(c.getSource(),"That player is not online.");boolean ok=AzzuronesQuests.MANAGER.adminReject(p.getUUID(),StringArgumentType.getString(c,"id"));return feedback(c.getSource(),ok,"Building quest rejected and cleared.","Quest must be a submitted building quest.");}))))
+            .then(Commands.literal("config").executes(c->{c.getSource().sendSuccess(()->Component.literal("Config: config/azzurones-quests.json. Edit it, then run /quests admin reload."),false);return 1;}))
+            .then(Commands.literal("reload").executes(c->{try{AzzuronesQuests.MANAGER.reloadConfig();c.getSource().sendSuccess(()->Component.literal("Azzurone's Quests configuration reloaded."),true);return 1;}catch(Exception e){c.getSource().sendFailure(Component.literal("Config reload failed: "+e.getMessage()));return 0;}})));
+        d.register(root);
+    }
+    private interface Action{boolean run(ServerPlayer p,String id);}
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> idAction(String name,Action action,String success){return Commands.literal(name).then(Commands.argument("id",StringArgumentType.word()).suggests((c,b)->suggest(c.getSource().getPlayerOrException(),name.equals("accept")||name.equals("reject")?"available":"active",b)).executes(c->{ServerPlayer p=c.getSource().getPlayerOrException();boolean ok=action.run(p,StringArgumentType.getString(c,"id"));p.sendSystemMessage(Component.literal(ok?success:"No matching quest, or the action is currently unavailable."));return ok?1:0;}));}
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(ServerPlayer p,String list,com.mojang.brigadier.suggestion.SuggestionsBuilder b){PlayerQuestData d=AzzuronesQuests.MANAGER.data(p);List<QuestInstance> quests=switch(list){case "available"->d.available;case "completed"->d.completed;default->d.active;};return SharedSuggestionProvider.suggest(quests.stream().map(q->q.id.substring(0,8)),b);}
+    private static QuestInstance find(ServerPlayer p,String id){PlayerQuestData d=AzzuronesQuests.MANAGER.data(p);for(List<QuestInstance> l:List.of(d.available,d.active,d.completed)){QuestInstance q=AzzuronesQuests.MANAGER.find(l,id);if(q!=null)return q;}return null;}
+    private static ServerPlayer online(CommandSourceStack s,String name){return s.getServer().getPlayerList().getPlayerByName(name);}
+    private static int fail(CommandSourceStack s,String m){s.sendFailure(Component.literal(m));return 0;}
+    private static int feedback(CommandSourceStack s,boolean ok,String yes,String no){if(ok)s.sendSuccess(()->Component.literal(yes),true);else s.sendFailure(Component.literal(no));return ok?1:0;}
+    private static void menu(ServerPlayer p){QuestGui.openMain(p);}
+    private static void showDaily(ServerPlayer p){QuestInstance q=AzzuronesQuests.MANAGER.daily(p);PlayerQuestData d=AzzuronesQuests.MANAGER.data(p);p.sendSystemMessage(Component.literal("§6§lDAILY CHALLENGE §8— §e"+q.title));p.sendSystemMessage(Component.literal("§7"+q.description+" §8| §a"+(d.dailyAccepted?q.progress+"/"+q.required:d.dailyCompleted?"Completed":"Not accepted")));p.sendSystemMessage(Component.literal("§7Target scaling: §f"+d.dailyLevel+"% §8| §7Refresh: §f24 hours of online play"));if(!d.dailyAccepted&&!d.dailyCompleted)p.sendSystemMessage(Component.literal("§e/quests daily accept §7or §e/quests daily reroll §7(5 diamonds)"));}
+    private static void help(CommandSourceStack s){s.sendSuccess(()->Component.literal("§6/quests §7| available | active | completed | daily [accept|reroll] | accept <id> | reject <id> | reroll | abandon <id> | info <id> | submit <id> | claim <id>"),false);s.sendSuccess(()->Component.literal("§cAdmin: /quests admin generate <player>, clear <player>, complete <player> <id>, reject <player> <id>, reward <player> <id>, config, reload"),false);}
+    private static void list(ServerPlayer p,String which){PlayerQuestData d=AzzuronesQuests.MANAGER.data(p);List<QuestInstance> qs=switch(which){case "available"->d.available;case "completed"->d.completed;default->d.active;};p.sendSystemMessage(Component.literal("§6§l"+which.toUpperCase(Locale.ROOT)+" QUESTS §8("+qs.size()+")"));if(qs.isEmpty()){p.sendSystemMessage(Component.literal("§8None."));return;}for(QuestInstance q:qs){String status=q.isBuilding()?(q.submitted?"Submitted for review":"Admin approval required"):q.progress+"/"+q.required;p.sendSystemMessage(Component.literal("§e["+q.id.substring(0,8)+"] §f"+q.title+" §7("+q.difficulty+") §8— §a"+status+" §7— /quests info "+q.id.substring(0,8)));}}
+    private static void show(ServerPlayer p,QuestInstance q){long left=q.remainingMillis(System.currentTimeMillis());p.sendSystemMessage(Component.literal("§6§l"+q.title+" §8["+q.id.substring(0,8)+"]"));p.sendSystemMessage(Component.literal("§7"+q.description));p.sendSystemMessage(Component.literal("§7Difficulty: §f"+q.difficulty+" §8| §7Progress: §f"+(q.isBuilding()?(q.submitted?"Submitted":"Admin approval"):(q.progress+"/"+q.required))));p.sendSystemMessage(Component.literal("§7Time remaining: §f"+(left/3_600_000)+"h "+((left/60_000)%60)+"m"));p.sendSystemMessage(Component.literal("§7Reward: §f"+q.rewardJson));}
+}
