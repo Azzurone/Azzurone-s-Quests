@@ -3,13 +3,14 @@
   "id": "azzurones_quests",
   "version": "${version}",
   "name": "Azzurone's Quests",
-  "description": "A server-first multiplayer quest system with collection, hunting and moderator-verified building quests.",
+  "description": "A server-first multiplayer quest system with a custom client quest journal.",
   "authors": ["Azzurone"],
   "contact": {},
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.azzurone.quests.AzzuronesQuests"]
+    "main": ["com.azzurone.quests.AzzuronesQuests"],
+    "client": ["com.azzurone.quests.AzzuronesQuestsClient"]
   },
   "depends": {
     "fabricloader": ">=0.19.5",

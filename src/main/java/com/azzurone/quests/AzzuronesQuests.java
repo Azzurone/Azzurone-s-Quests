@@ -3,6 +3,7 @@ package com.azzurone.quests;
 import com.azzurone.quests.commands.QuestCommands;
 import com.azzurone.quests.config.QuestConfig;
 import com.azzurone.quests.generation.QuestCatalog;
+import com.azzurone.quests.network.QuestNetworking;
 import com.azzurone.quests.quests.QuestManager;
 import com.azzurone.quests.storage.QuestStorage;
 import net.fabricmc.api.ModInitializer;
@@ -20,6 +21,7 @@ public final class AzzuronesQuests implements ModInitializer {
     public static QuestStorage STORAGE;
 
     @Override public void onInitialize() {
+        QuestNetworking.initialize();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
                 var configPath = server.getServerDirectory().resolve("config/azzurones-quests.json");
@@ -33,7 +35,7 @@ public final class AzzuronesQuests implements ModInitializer {
             } catch (Exception e) { throw new IllegalStateException("Could not load Azzurone's Quests", e); }
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> { if (MANAGER != null) MANAGER.save(); });
-        ServerTickEvents.END_SERVER_TICK.register(server -> { if (MANAGER != null) MANAGER.tick(); });
+        ServerTickEvents.END_SERVER_TICK.register(server -> { if (MANAGER != null) MANAGER.tick(); QuestNetworking.tick(server); });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 QuestCommands.register(dispatcher));
     }

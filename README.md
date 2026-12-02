@@ -1,6 +1,6 @@
 # Azzurone's Quests
 
-A server-first Fabric quest system for Minecraft Java 26.3. Commands, tracking, persistence and the inventory interface run on the dedicated server. Players can use the mod's menus from an unmodified vanilla client; only the server needs the mod.
+A server-first Fabric quest system for Minecraft Java 26.3. Quest generation, tracking, persistence and rewards are server-authoritative. The mod includes a custom client-rendered quest journal with a bundled bitmap display font; every player who opens the journal must install the same mod version on their client, and the server must also run it.
 
 ## Build requirements
 
@@ -85,9 +85,9 @@ Reward claims are marked and saved before item delivery to prevent duplicate rew
 
 ## Known limitations and verification status
 
-- The vanilla chest-style GUI displays up to 18 quests per list page; completed-history pagination is not implemented.
+- The custom journal currently shows up to seven quest entries at once; additional list pagination/scrolling is not implemented yet. The journal uses a bundled bitmap font for its title, while most body text uses Minecraft's normal UI font.
 - Travel may undercount very fast vehicles because large per-tick position changes are ignored.
-- This environment does not have Java 25 or Gradle, so the project has not been compiled or launched here. The source is not being represented as a tested JAR. Build and dedicated-server test it with Java 25 and Gradle before using it on a live world.
+- GitHub Actions successfully compiled the latest source with Java 25 and produced a Fabric 26.3 JAR. This confirms compilation, not in-game correctness. The custom journal still needs client/server testing on Minecraft 26.3 before use on a live world.
 
 ## Testing checklist
 
@@ -95,7 +95,7 @@ Use a disposable test world and at least two player accounts before deploying to
 
 1. Start a fresh Fabric 26.3 dedicated server with Java 25, Fabric Loader and Fabric API.
 2. Confirm the mod creates its config and player-data file without errors.
-3. Join with a vanilla client and run `/quests`; click through all menu pages and verify that items cannot be taken from the GUI.
+3. Join with a client that has the same mod JAR installed, run `/quests`, switch tabs and select quests; verify the journal remains open and progress refreshes.
 4. Generate offers for both players and confirm that their quest IDs/definitions can differ.
 5. Accept, reject, abandon and reroll offers; verify that active quests are not overwritten and reroll limits/cooldowns are enforced.
 6. Test collection, crafting, mining, player-attributed kills and travel progress.
