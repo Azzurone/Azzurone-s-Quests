@@ -19,8 +19,8 @@ import java.util.List;
 
 public final class QuestJournalScreen extends Screen {
     private JsonObject data;
-    private final String tab;
-    private final String selectedId;
+    private String tab;
+    private String selectedId;
 
     public QuestJournalScreen(String json) { this(json, "available", ""); }
 
@@ -110,11 +110,14 @@ public final class QuestJournalScreen extends Screen {
     }
 
     private void openTab(String next) {
-        this.minecraft.gui.setScreen(new QuestJournalScreen(data.toString(), next, ""));
+        this.tab = next;
+        this.selectedId = "";
+        rebuildWidgets();
     }
 
     private void openQuest(String id) {
-        this.minecraft.gui.setScreen(new QuestJournalScreen(data.toString(), tab, id));
+        this.selectedId = id;
+        rebuildWidgets();
     }
 
     private void send(String action, String id) {
