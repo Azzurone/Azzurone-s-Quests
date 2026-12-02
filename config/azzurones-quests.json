@@ -1,0 +1,62 @@
+{
+  "maxAvailableQuests": 5,
+  "maxActiveQuests": 3,
+  "generationIntervalMinutes": 60,
+  "rerollsPerDay": 2,
+  "rerollCooldownMinutes": 30,
+  "rerollDiamondCost": 0,
+  "maxQuestDeadlineHours": 168,
+  "collectionEnabled": true,
+  "huntingEnabled": true,
+  "buildingEnabled": true,
+  "miningEnabled": true,
+  "craftingEnabled": true,
+  "travelEnabled": true,
+  "categoryWeights": {
+    "COLLECTION": 30,
+    "HUNTING": 20,
+    "BUILDING": 10,
+    "MINING": 15,
+    "CRAFTING": 15,
+    "TRAVEL": 10
+  },
+  "dailyRerollDiamondCost": 5,
+  "difficultyWeights": {
+    "EASY": 45,
+    "MEDIUM": 30,
+    "HARD": 18,
+    "LEGENDARY": 7
+  },
+  "minimumMinutes": {
+    "EASY": 5,
+    "MEDIUM": 20,
+    "HARD": 60,
+    "LEGENDARY": 180
+  },
+  "buildingMinimumMinutes": {
+    "EASY": 30,
+    "MEDIUM": 120,
+    "HARD": 360,
+    "LEGENDARY": 1440
+  },
+  "deadlineHours": {
+    "EASY": 24,
+    "MEDIUM": 48,
+    "HARD": 96,
+    "LEGENDARY": 168
+  },
+  "rewardsXp": {
+    "EASY": 15,
+    "MEDIUM": 35,
+    "HARD": 80,
+    "LEGENDARY": 180
+  },
+  "historySize": 20,
+  "buildingTemplateMinimumMinutes": {
+    "starter_hut": 30,
+    "farmhouse": 120,
+    "medieval_house": 360,
+    "mansion": 720,
+    "castle": 1440
+  }
+}
