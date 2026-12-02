@@ -1,18 +1,8 @@
 {
   "providers": [
     {
-      "type": "bitmap",
-      "file": "azzurones_quests:font/quest.png",
-      "ascent": 10,
-      "height": 12,
-      "chars": [
-        " !\"#$%&'()*+,-./",
-        "0123456789:;<=>?",
-        "@ABCDEFGHIJKLMNO",
-        "PQRSTUVWXYZ[\\]^_",
-        "`abcdefghijklmno",
-        "pqrstuvwxyz{|}~ "
-      ]
+      "type": "reference",
+      "id": "minecraft:uniform"
     }
   ]
 }
