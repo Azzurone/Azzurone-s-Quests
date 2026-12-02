@@ -9,7 +9,7 @@ public final class AzzuronesQuestsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(QuestSyncPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
-                    if (context.client().screen instanceof QuestJournalScreen journal)
+                    if (context.client().gui.screen() instanceof QuestJournalScreen journal)
                         journal.updateData(payload.json());
                     else
                         context.client().gui.setScreen(new QuestJournalScreen(payload.json()));
