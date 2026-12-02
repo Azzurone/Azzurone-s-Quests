@@ -42,6 +42,17 @@ public final class QuestJournalScreen extends Screen {
   // The lower status area is reserved first. The description and rewards may use
   // only the space above it, so variable-length quest text can never collide.
   int panelBottom=b.footer-8;
+  int panelHeight=panelBottom-b.content;
+  boolean compact=panelBottom-y<60;
+  if(compact){
+   // On short scaled GUI heights, keep badges and status in separate rows.
+   int progressY=y+4,timeY=panelBottom-13;
+   if(bool(q,"building"))g.text(font,bool(q,"submitted")?"Awaiting moderator review":"Build submission required",x,progressY,GOLD,false);
+   else{int p=integer(q,"progress"),req=Math.max(1,integer(q,"required"));g.text(font,"PROGRESS",x,progressY,TEXT,true);String progressValue=p+" / "+req;g.text(font,progressValue,right-font.width(progressValue),progressY,GOLD,true);}
+   long left=Math.max(0,longVal(q,"remaining"));g.text(font,"◷  TIME LEFT  "+(left/3600000)+"h "+((left/60000)%60)+"m",x,timeY,MUTED,false);
+   if(bool(q,"rewardClaimed"))g.text(font,"REWARD CLAIMED",right-font.width("REWARD CLAIMED"),timeY,GREEN,true);
+   return;
+  }
   int timeY=panelBottom-13,barY=panelBottom-27,progressY=panelBottom-44;
   int contentLimit=progressY-8;
   int descSpace=Math.max(0,contentLimit-y);
