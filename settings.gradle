@@ -5,8 +5,11 @@ pluginManagement {
         mavenCentral()
     }
 }
+
+// Fabric Loom creates a project-local repository for remapped Minecraft dependencies.
+// FAIL_ON_PROJECT_REPOS rejects that repository before dependency resolution can start.
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
         mavenCentral()
