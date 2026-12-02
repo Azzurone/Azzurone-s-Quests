@@ -39,12 +39,36 @@ public final class QuestJournalScreen extends Screen {
   for(int i=page*b.visible;i<Math.min((page+1)*b.visible,qs.size());i++){JsonObject q=qs.get(i);int r=i-page*b.visible,y=b.listY+r*b.step;boolean sel=q==selected(qs);g.fill(lx+5,y,lx+b.listW-5,y+b.rowH,sel?0xFF3B3428:0xFF252D38);border(g,lx+5,y,b.listW-10,b.rowH,sel?GOLD:0xFF48515D);String type=str(q,"type"),mark=switch(type.toUpperCase(Locale.ROOT)){case "CRAFTING"->"C";case "MINING"->"M";case "HUNTING"->"H";case "TRAVEL"->"T";case "BUILDING"->"B";default->"◆";};g.fill(lx+13,y+7,lx+29,y+23,0xFF3B3428);border(g,lx+13,y+7,16,16,EDGE);g.text(font,mark,lx+18,y+11,GOLD,true);g.text(font,fit(str(q,"title"),b.listW-48),lx+35,y+6,sel?0xFFFFD77D:TEXT,true);g.text(font,fit(pretty(str(q,"difficulty"))+" · "+pretty(type),b.listW-48),lx+35,y+19,MUTED,false);}
   if(qs.isEmpty())g.text(font,"No quests in this chapter yet.",lx+10,b.listY+12,MUTED,false);int pages=Math.max(1,(qs.size()+b.visible-1)/b.visible);if(pages>1)g.text(font,(page+1)+" / "+pages,lx+80,b.bottom-18,MUTED,false);JsonObject q=selected(qs);if(q==null){g.text(font,"Choose a quest to inspect its details.",b.dx+b.p,b.content+18,MUTED,false);return;}
   int x=b.dx+b.p,right=b.dx+b.dw-b.p,y=b.content+13;g.text(font,fit(str(q,"title"),b.dw-2*b.p),x,y,GOLD,true);y+=18;badge(g,x,y,pretty(str(q,"difficulty")),0xFF344B37,GREEN);badge(g,x+font.width(pretty(str(q,"difficulty")))+22,y,pretty(str(q,"type")),0xFF403729,0xFFE4C17A);g.fill(x,y+18,right,y+19,0xFF655336);y+=29;
-  int descLines=wrapped(g,str(q,"description"),x,y,b.dw-2*b.p,10,TEXT,2);y+=Math.max(18,descLines*10+7);g.text(font,"REWARDS",x,y,GOLD,true);g.fill(x+58,y+5,right,y+6,0xFF655336);y+=12;y=drawRewards(g,q,x,y,right-x)+3;
-  int bottom=b.footer-17;int timeY=bottom-8;int barY=bottom-22;int progressY=bottom-38;
-  if(bool(q,"building")){g.text(font,bool(q,"submitted")?"Awaiting moderator review":"Build submission required",x,Math.min(y,progressY-10),GOLD,false);}
+  // The lower status area is reserved first. The description and rewards may use
+  // only the space above it, so variable-length quest text can never collide.
+  int panelBottom=b.footer-8;
+  int timeY=panelBottom-13,barY=panelBottom-27,progressY=panelBottom-44;
+  int contentLimit=progressY-8;
+  int descSpace=Math.max(0,contentLimit-y);
+  int descLimit=Math.min(2,descSpace/10);
+  int descLines=descLimit>0?wrapped(g,str(q,"description"),x,y,right-x,10,TEXT,descLimit):0;
+  y+=descLines*10+6;
+  if(y+10<=contentLimit){
+   g.text(font,"REWARDS",x,y,GOLD,true);g.fill(x+58,y+5,right,y+6,0xFF655336);y+=12;
+   if(y+22<=contentLimit)drawRewardStrip(g,q,x,y,right-x);
+  }
+  if(bool(q,"building")){g.text(font,bool(q,"submitted")?"Awaiting moderator review":"Build submission required",x,progressY,GOLD,false);}
   else{int p=integer(q,"progress"),req=Math.max(1,integer(q,"required")),w=right-x;g.text(font,"PROGRESS  "+p+" / "+req,x,progressY,TEXT,true);g.fill(x,barY,right,barY+7,0xFF10151C);int f=(int)(Math.max(0,Math.min(1d,(double)p/req))*w);if(f>0)g.fill(x,barY,x+f,barY+7,GOLD);border(g,x,barY,w,7,0xFF59616B);}
   long left=Math.max(0,longVal(q,"remaining"));g.text(font,"◷  TIME LEFT  "+(left/3600000)+"h "+((left/60000)%60)+"m",x,timeY,MUTED,false);if(bool(q,"rewardClaimed"))g.text(font,"REWARD CLAIMED",right-font.width("REWARD CLAIMED"),timeY,GREEN,true);}
  private void drawDaily(GuiGraphicsExtractor g,Box b){panel(g,b.x+b.p,b.content,b.w-2*b.p,b.footer-b.content-8);JsonObject q=obj(data,"daily");int x=b.x+b.p+14,y=b.content+16;g.text(font,"DAILY CHALLENGE",x,y,GOLD,true);y+=25;g.text(font,fit(str(q,"title"),b.w-2*b.p-28),x,y,TEXT,true);y+=20;badge(g,x,y,"DAILY",0xFF403729,GOLD);badge(g,x+55,y,pretty(str(q,"type")),0xFF303D4A,0xFFB9C8D8);y+=27;wrapped(g,str(q,"description"),x,y,b.w-2*b.p-28,12,TEXT,4);y+=58;y=drawRewards(g,q,x,y,b.w-2*b.p-28);g.text(font,"Completed challenges: "+integer(data,"dailyLevel"),x,y+16,MUTED,false);g.text(font,"STATUS  "+(bool(data,"dailyCompleted")?"COMPLETE":bool(data,"dailyAccepted")?"IN PROGRESS":"AVAILABLE"),x,y+32,GOLD,true);}
+ private void drawRewardStrip(GuiGraphicsExtractor g,JsonObject q,int x,int y,int max){
+  List<String> items=new ArrayList<>();
+  try{JsonArray a=JsonParser.parseString(str(q,"reward")).getAsJsonArray();for(JsonElement e:a){if(!e.isJsonObject())continue;JsonObject r=e.getAsJsonObject();String k=str(r,"kind"),v=str(r,"value");int n=integer(r,"amount");if(k.equalsIgnoreCase("xp"))items.add("✦  "+n+" XP");else if(k.equalsIgnoreCase("item"))items.add(n+" × "+itemName(v));else if(!k.isBlank())items.add(pretty(k)+" × "+n);}}catch(Exception ignored){}
+  if(items.isEmpty())items.add("No reward specified");
+  int cx=x,shown=0;
+  for(int i=0;i<items.size();i++){
+   String label=items.get(i);int remaining=items.size()-i;
+   String display=remaining>1&&font.width(label)+22>max-(cx-x)?fit(label,max-(cx-x)-22):label;
+   int w=Math.min(max,Math.max(72,font.width(display)+22));
+   if(cx+w>x+max){String more="+"+remaining+" more";int mw=Math.min(max,Math.max(48,font.width(more)+14));if(cx+mw<=x+max){g.fill(cx,y,cx+mw,y+21,0xFF292F39);border(g,cx,y,mw,21,EDGE);g.text(font,more,cx+7,y+6,MUTED,false);}break;}
+   g.fill(cx,y,cx+w,y+21,0xFF292F39);border(g,cx,y,w,21,EDGE);g.text(font,fit(display,w-12),cx+7,y+6,0xFFFFD77D,false);cx+=w+6;shown++;
+  }
+ }
  private int drawRewards(GuiGraphicsExtractor g,JsonObject q,int x,int y,int max){List<String> items=new ArrayList<>();try{JsonArray a=JsonParser.parseString(str(q,"reward")).getAsJsonArray();for(JsonElement e:a){if(!e.isJsonObject())continue;JsonObject r=e.getAsJsonObject();String k=str(r,"kind"),v=str(r,"value");int n=integer(r,"amount");if(k.equalsIgnoreCase("xp"))items.add("✦  "+n+" XP");else if(k.equalsIgnoreCase("item"))items.add(n+" × "+itemName(v));else if(!k.isBlank())items.add(pretty(k)+" × "+n);}}catch(Exception ignored){}if(items.isEmpty())items.add("No reward specified");int cx=x;for(String s:items){int w=Math.min(max,Math.max(86,font.width(s)+22));if(cx+w>x+max){cx=x;y+=25;}g.fill(cx,y,cx+w,y+21,0xFF292F39);border(g,cx,y,w,21,EDGE);g.text(font,fit(s,w-12),cx+7,y+6,0xFFFFD77D,false);cx+=w+6;}return y+25;}
  private void drawButton(GuiGraphicsExtractor g,Hit h,int mx,int my){boolean hover=h.inside(mx,my);g.fill(h.x,h.y,h.x+h.w,h.y+h.h,0xFF090D13);g.fill(h.x+1,h.y+1,h.x+h.w-1,h.y+h.h-1,hover?0xFF46515F:0xFF303946);border(g,h.x,h.y,h.w,h.h,hover?GOLD:0xFF66717D);if(!h.label.isEmpty()){String s=fit(h.label,h.w-10);g.text(font,s,h.x+(h.w-font.width(s))/2,h.y+(h.h-8)/2,hover?0xFFFFE2A0:h.tint,true);}}
  private void badge(GuiGraphicsExtractor g,int x,int y,String s,int bg,int fg){int w=font.width(s)+14;g.fill(x,y,x+w,y+15,bg);border(g,x,y,w,15,EDGE);g.text(font,s,x+7,y+4,fg,true);}
