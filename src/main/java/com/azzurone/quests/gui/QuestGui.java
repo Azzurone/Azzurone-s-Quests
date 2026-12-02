@@ -75,7 +75,7 @@ public final class QuestGui {
             long remaining = quest.remainingMillis(System.currentTimeMillis());
             put(menu, 19, Items.CLOCK, "Time remaining: " + (remaining / 3_600_000L) + "h " + ((remaining / 60_000L) % 60) + "m", () -> { });
             put(menu, 21, Items.CHEST, "Reward: " + quest.rewardJson, () -> { });
-            put(menu, 11, Items.RED_CONCRETE, "Abandon quest", () -> {
+            put(menu, 11, Items.RED_DYE, "Abandon quest", () -> {
                 AzzuronesQuests.MANAGER.abandon(player, id); openList(player, "active");
             });
             if (quest.isBuilding()) put(menu, 15, Items.PAPER, quest.submitted ? "Awaiting admin review" : "Submit for approval", () -> {
@@ -90,7 +90,7 @@ public final class QuestGui {
                 openList(player, "completed");
             });
         } else {
-            put(menu, 11, Items.LIME_CONCRETE, "Accept quest", () -> {
+            put(menu, 11, Items.LIME_DYE, "Accept quest", () -> {
                 boolean ok = AzzuronesQuests.MANAGER.accept(player, id);
                 player.sendSystemMessage(Component.literal(ok ? "Quest accepted." : "Could not accept this quest."));
                 openList(player, "available");
@@ -185,7 +185,7 @@ public final class QuestGui {
         private void fire(int slot) {
             fired = true;
             Runnable action = actions[slot];
-            player.getServer().execute(() -> {
+            player.level().getServer().execute(() -> {
                 player.closeContainer();
                 if (action != null) action.run();
             });
